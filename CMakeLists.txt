@@ -60,6 +60,21 @@ if (BUILD_PYTHON_MODULE)
         set(PYTHON_EXECUTABLE ${Python3_EXECUTABLE})
     endif ()
 
+    # Prefer the pybind11 installed in the active Python environment.  The
+    # system CMake package can be older than the Python/Numpy stack and has
+    # caused crashes in Eigen-backed bindings such as JointState.
+    if (NOT DEFINED pybind11_DIR AND DEFINED PYTHON_EXECUTABLE)
+        execute_process(
+                COMMAND "${PYTHON_EXECUTABLE}" -m pybind11 --cmakedir
+                OUTPUT_VARIABLE PYBIND11_CMAKE_DIR
+                OUTPUT_STRIP_TRAILING_WHITESPACE
+                ERROR_QUIET
+        )
+        if (PYBIND11_CMAKE_DIR AND EXISTS "${PYBIND11_CMAKE_DIR}/pybind11Config.cmake")
+            set(pybind11_DIR "${PYBIND11_CMAKE_DIR}" CACHE PATH "pybind11 CMake directory" FORCE)
+        endif ()
+    endif ()
+
     # Check if pybind11 exists as a subdirectory
     if (EXISTS pybind11)
         add_subdirectory(pybind11)

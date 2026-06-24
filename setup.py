@@ -37,6 +37,16 @@ class CMakeBuild(build_ext):
 
         build_type = os.environ.get("BUILD_TYPE", "Release")
         build_args = ["--config", build_type]
+        python_lib_dir = Path(sys.prefix).resolve() / "lib"
+        install_rpath = f"{python_lib_dir}:$ORIGIN" if python_lib_dir.exists() else "$ORIGIN"
+
+        pybind11_cmake_dir = None
+        try:
+            import pybind11
+
+            pybind11_cmake_dir = pybind11.get_cmake_dir()
+        except Exception:
+            pass
 
         cmake_args = [
             "-DCMAKE_LIBRARY_OUTPUT_DIRECTORY={}/".format(ext_dir),
@@ -47,9 +57,12 @@ class CMakeBuild(build_ext):
             "-DBUILD_TESTS=OFF",
             "-DBUILD_SHARED_LIBS=OFF",
             "-DCMAKE_BUILD_WITH_INSTALL_RPATH=TRUE",
-            "-DCMAKE_INSTALL_RPATH=$ORIGIN",
+            f"-DCMAKE_BUILD_RPATH={install_rpath}",
+            f"-DCMAKE_INSTALL_RPATH={install_rpath}",
             "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
         ]
+        if pybind11_cmake_dir:
+            cmake_args.append(f"-Dpybind11_DIR={pybind11_cmake_dir}")
 
         Path(self.build_temp).mkdir(exist_ok=True, parents=True)
 
